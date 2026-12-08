@@ -1,0 +1,7 @@
+{
+  "name": "convite-vitoria-wagner",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Convite digital de casamento com lista de presentes reservável",
+  "dependencies": { "@supabase/supabase-js": "^2.0.0" }
+}
