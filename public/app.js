@@ -124,7 +124,27 @@ function renderAdmin(items){
   });
  });
 }
-$('#adminGiftList').addEventListener('click',async e=>{const button=e.target.closest('[data-action]');if(!button)return;const row=button.closest('.admin-row'),id=Number(row.dataset.id);button.disabled=true;try{let body={action:button.dataset.action,id};if(body.action==='update')$$('input, select',row).forEach(input=>body[input.dataset.field]=input.value);const response=await fetch('/api/admin/gifts',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const data=await response.json();if(!response.ok)throw new Error(data.error);showToast(body.action==='delete'?'Presente removido.':'Alterações salvas.');await refreshAdmin()}catch(err){showAdminError(err.message)}finally{button.disabled=false}});
+$('#adminGiftList').addEventListener('click',async e=>{
+ const button=e.target instanceof Element?e.target.closest('button[data-action]'):null;
+ if(!button || button.disabled)return;
+ const row=button.closest('.admin-row');
+ if(!row)return;
+ const id=Number(row.dataset.id), action=button.dataset.action;
+ if(!Number.isSafeInteger(id)||id<=0){showAdminError('Não consegui identificar este presente. Atualize a página.');return}
+ if(action==='delete' && !window.confirm('Tem certeza de que deseja excluir este presente?'))return;
+ button.disabled=true;
+ try{
+  const body={action,id};
+  if(action==='update')$$('input, select',row).forEach(input=>body[input.dataset.field]=input.value);
+  const response=await fetch('/api/admin/gifts',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(body),cache:'no-store'});
+  const data=await response.json().catch(()=>({error:'O servidor não retornou uma resposta válida.'}));
+  if(response.status===401){$('#adminDialog').close();showDialog($('#adminLoginDialog'));throw new Error('Sua sessão administrativa expirou. Entre novamente.')}
+  if(!response.ok)throw new Error(data.error||`Não foi possível ${action==='delete'?'excluir':'salvar'} (HTTP ${response.status}).`);
+  await refreshAdmin();
+  showToast(action==='delete'?'Presente excluído com sucesso.':'Alterações salvas.');
+ }catch(err){console.error('Falha na ação administrativa:',err);showAdminError(err.message||'Não foi possível concluir a operação.')}
+ finally{button.disabled=false}
+});
 async function refreshAdmin(){const r=await fetch('/api/admin/gifts',{credentials:'same-origin'});const data=await r.json().catch(()=>({}));if(r.status===401){$('#adminDialog').close();showDialog($('#adminLoginDialog'));throw new Error('Sua sessão administrativa expirou. Entre novamente.')}if(!r.ok)throw new Error(data.error||`Não foi possível atualizar a lista (HTTP ${r.status}).`);renderAdmin(data.gifts||[])}
 $('#addGiftForm').addEventListener('submit',async e=>{
   e.preventDefault();

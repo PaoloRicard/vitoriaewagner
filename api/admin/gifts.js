@@ -21,16 +21,18 @@ module.exports=async(req,res)=>{
     return json(res,201,{ok:true,id:data.id});
    }
    if(action==='update') {
-    if(!Number.isInteger(Number(id))||!name?.trim()||!category?.trim())return json(res,400,{error:'Preencha presente e categoria.'});
-    const { error }=await supabase.from('gifts').update({name:name.trim(),category:category.trim(),reserved_by:reservedBy?.trim()||null}).eq('id',Number(id));
+    if(!Number.isInteger(Number(id)) || Number(id) <= 0 || !name?.trim() || !category?.trim())return json(res,400,{error:'Preencha presente e categoria.'});
+    const { data, error }=await supabase.from('gifts').update({name:name.trim(),category:category.trim(),reserved_by:reservedBy?.trim()||null}).eq('id',Number(id)).select('id');
     if(error) throw error;
+    if(!data || data.length===0)return json(res,404,{error:'Esse presente não foi encontrado. Atualize a lista.'});
     return json(res,200,{ok:true});
    }
    if(action==='delete'){
-    if(!Number.isInteger(Number(id)))return json(res,400,{error:'Presente inválido.'});
-    const { error }=await supabase.from('gifts').delete().eq('id',Number(id));
+    if(!Number.isInteger(Number(id)) || Number(id) <= 0)return json(res,400,{error:'Presente inválido.'});
+    const { data, error }=await supabase.from('gifts').delete().eq('id',Number(id)).select('id');
     if(error) throw error;
-    return json(res,200,{ok:true});
+    if(!data || data.length===0)return json(res,404,{error:'Esse presente não foi encontrado ou já foi excluído. Atualize a lista.'});
+    return json(res,200,{ok:true,deletedId:data[0].id});
    }
    return json(res,400,{error:'Ação inválida.'});
   }

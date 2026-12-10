@@ -108,3 +108,7 @@ INSERT INTO gifts (name, category, reserved_by) VALUES
 ('Capacho de entrada','Móveis e utilidades domésticas',NULL),
 ('Kit de organização para armários','Móveis e utilidades domésticas',NULL)
 ON CONFLICT DO NOTHING;
+
+-- Permissões necessárias para a chave SUPABASE_SECRET_KEY (service_role).
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.gifts TO service_role;
+GRANT USAGE, SELECT, UPDATE ON SEQUENCE public.gifts_id_seq TO service_role;
