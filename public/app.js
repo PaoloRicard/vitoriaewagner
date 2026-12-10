@@ -1,7 +1,7 @@
 const $ = (q,root=document) => root.querySelector(q);
 const $$ = (q,root=document) => [...root.querySelectorAll(q)];
 const invitation=$('#invitation'), envelopeScreen=$('#envelopeScreen'), envelopeButton=$('#openInvitation');
-const giftsById=new Map(); let gifts=[]; let selectedGift=null; let toastTimer; let adminClickCount=0, adminClickTimer; let musicEnabled=false, musicStopTimer=null; const weddingAudio=new Audio('/river-flows-in-you.mp3'); weddingAudio.loop=false; weddingAudio.preload='auto'; weddingAudio.volume=0.25;
+const giftsById=new Map(); let gifts=[]; let selectedGift=null; let toastTimer; let adminClickCount=0, adminClickTimer; let musicEnabled=false, musicStopTimer=null; const weddingAudio=new Audio('/river-flows-in-you.mp3'); weddingAudio.loop=false; weddingAudio.preload='auto'; weddingAudio.volume=0.125;
 
 function showToast(message){const el=$('#toast');el.textContent=message;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),3400)}
 function showAdminError(message){const el=$('#adminActionError');if(el){el.textContent=message;el.hidden=false;el.scrollIntoView({block:'nearest',behavior:'smooth'})}else showToast(message)}
@@ -86,9 +86,24 @@ rsvpForm.addEventListener('submit',e=>{
   else window.location.href=whatsappUrl;
 });
 
-$('#adminTrigger').addEventListener('click',()=>{adminClickCount++;clearTimeout(adminClickTimer);if(adminClickCount>=3){adminClickCount=0;fetch('/api/admin/gifts').then(r=>r.ok?openAdmin():showDialog($('#adminLoginDialog'))).catch(()=>showDialog($('#adminLoginDialog')))}else adminClickTimer=setTimeout(()=>adminClickCount=0,1700)});
+// O acesso administrativo abre com um clique; a API decide se é necessário login.
+$('#adminTrigger').addEventListener('click',()=>{openAdmin()});
 $('#adminLoginForm').addEventListener('submit',async e=>{e.preventDefault();const error=$('#loginError'),button=$('button[type="submit"]',e.currentTarget);button.disabled=true;error.textContent='';try{const response=await fetch('/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:$('#adminPassword').value})});const data=await response.json();if(!response.ok)throw new Error(data.error||'Não foi possível entrar.');$('#adminLoginDialog').close();$('#adminPassword').value='';await openAdmin()}catch(err){error.textContent=err.message}finally{button.disabled=false}});
-async function openAdmin(){try{const response=await fetch('/api/admin/gifts');const data=await response.json();if(response.status===401){showDialog($('#adminLoginDialog'));return}if(!response.ok)throw new Error(data.error||'Não foi possível carregar os presentes.');renderAdmin(data.gifts||[]);$('#adminActionError').textContent='';showDialog($('#adminDialog'))}catch(e){showToast(e.message)}}
+async function openAdmin(){
+  try{
+    const response=await fetch('/api/admin/gifts',{method:'GET',credentials:'same-origin',headers:{'Accept':'application/json'},cache:'no-store'});
+    const data=await response.json().catch(()=>({error:'O servidor não retornou uma resposta válida.'}));
+    if(response.status===401){showDialog($('#adminLoginDialog'));return}
+    if(!response.ok)throw new Error(data.error||`Não foi possível carregar a administração (HTTP ${response.status}).`);
+    renderAdmin(data.gifts||[]);
+    const adminError=$('#adminActionError');if(adminError)adminError.textContent='';
+    showDialog($('#adminDialog'));
+  }catch(e){
+    console.error('Falha ao abrir administração:',e);
+    showDialog($('#adminLoginDialog'));
+    const loginError=$('#loginError');if(loginError)loginError.textContent=e.message||'Não foi possível abrir a administração.';
+  }
+}
 function renderAdmin(items){
  const root=$('#adminGiftList');root.replaceChildren();
  const categories=[...new Set(items.map(g=>g.category).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
