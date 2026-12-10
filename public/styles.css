@@ -202,3 +202,15 @@
 .rsvp-dialog-card h2{margin-bottom:14px}
 .rsvp-dialog-card input[type="number"]{appearance:textfield;-moz-appearance:textfield}
 .rsvp-dialog-card input[type="number"]::-webkit-inner-spin-button,.rsvp-dialog-card input[type="number"]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+
+/* Ajuste fino do espaçamento entre o título e a data em telas portáteis */
+@media (max-width: 760px) {
+  .details-card {
+    margin-top: 0 !important;
+    padding-top: 0 !important;
+  }
+
+  .details-card .detail-date {
+    padding-top: 0 !important;
+  }
+}
