@@ -1,7 +1,7 @@
 const $ = (q,root=document) => root.querySelector(q);
 const $$ = (q,root=document) => [...root.querySelectorAll(q)];
 const invitation=$('#invitation'), envelopeScreen=$('#envelopeScreen'), envelopeButton=$('#openInvitation');
-const giftsById=new Map(); let gifts=[]; let selectedGift=null; let toastTimer; let adminClickCount=0, adminClickTimer; let musicEnabled=false; const weddingAudio=new Audio('/river-flows-in-you.mp3'); weddingAudio.loop=true; weddingAudio.preload='auto';
+const giftsById=new Map(); let gifts=[]; let selectedGift=null; let toastTimer; let adminClickCount=0, adminClickTimer; let musicEnabled=false; const weddingAudio=new Audio('/river-flows-in-you.mp3'); weddingAudio.loop=true; weddingAudio.preload='auto'; weddingAudio.volume=0.5;
 
 function showToast(message){const el=$('#toast');el.textContent=message;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),3400)}
 function showDialog(dialog){if(!dialog.open)dialog.showModal()}
@@ -110,7 +110,21 @@ function renderAdmin(items){
 }
 $('#adminGiftList').addEventListener('click',async e=>{const button=e.target.closest('[data-action]');if(!button)return;const row=button.closest('.admin-row'),id=Number(row.dataset.id);button.disabled=true;try{let body={action:button.dataset.action,id};if(body.action==='update')$$('input, select',row).forEach(input=>body[input.dataset.field]=input.value);const response=await fetch('/api/admin/gifts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const data=await response.json();if(!response.ok)throw new Error(data.error);showToast(body.action==='delete'?'Presente removido.':'Alterações salvas.');await refreshAdmin()}catch(err){showToast(err.message)}finally{button.disabled=false}});
 async function refreshAdmin(){const r=await fetch('/api/admin/gifts');if(r.ok)renderAdmin((await r.json()).gifts||[])}
-$('#addGiftForm').addEventListener('submit',async e=>{e.preventDefault();const form=e.currentTarget,values=new FormData(form);const button=$('button',form);button.disabled=true;try{const response=await fetch('/api/admin/gifts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'add',name:values.get('name'),category:values.get('category')})});const data=await response.json();if(!response.ok)throw new Error(data.error);form.reset();showToast('Presente adicionado.');await refreshAdmin()}catch(err){showToast(err.message)}finally{button.disabled=false}});
+$('#addGiftForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const form=e.currentTarget, nameField=form.elements.namedItem('name'), categoryField=form.elements.namedItem('category');
+ const name=nameField.value.trim(), category=categoryField.value;
+ const button=form.querySelector('button[type=submit]');
+ if(!name||!category){showToast('Informe o nome do presente e escolha uma categoria.');return}
+ button.disabled=true; const originalLabel=button.textContent; button.textContent='Adicionando…';
+ try{
+  const response=await fetch('/api/admin/gifts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'add',name,category})});
+  const data=await response.json().catch(()=>({error:'Resposta inválida do servidor.'}));
+  if(!response.ok)throw new Error(data.error||`Não foi possível adicionar (erro ${response.status}).`);
+  form.reset(); await refreshAdmin(); showToast('Presente adicionado com sucesso.');
+ }catch(err){console.error('Falha ao adicionar presente:',err);showToast(err.message||'Não foi possível adicionar o presente. Tente novamente.')}
+ finally{button.disabled=false;button.textContent=originalLabel}
+});
 $('#logoutButton').addEventListener('click',async()=>{await fetch('/api/admin/logout',{method:'POST'});$('#adminDialog').close();showToast('Você saiu da área administrativa.')});
 document.body.style.overflow='hidden';
 const stickyRsvp=$('.sticky-rsvp');
