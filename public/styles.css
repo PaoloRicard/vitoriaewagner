@@ -256,3 +256,17 @@
   .details-card{margin-top:0;padding-top:0}
   .details-card .detail-date{padding-top:0}
 }
+
+/* Mensagens de erro da administração ficam dentro do painel, sem toast externo. */
+.admin-action-error:empty { display: none; }
+.admin-action-error:not(:empty) {
+  display: block;
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border: 1px solid rgba(160, 70, 70, .24);
+  border-radius: 10px;
+  background: rgba(160, 70, 70, .07);
+  color: #8b3f48;
+  font-size: .88rem;
+  line-height: 1.45;
+}
