@@ -35,5 +35,5 @@ module.exports=async(req,res)=>{
    return json(res,400,{error:'Ação inválida.'});
   }
   return json(res,405,{error:'Método não permitido'});
- } catch(e){console.error('Admin gifts API:',e);return json(res,500,{error:'Erro ao salvar no banco de dados. Confira as permissões e tente novamente.'});}
+ } catch(e){console.error('Admin gifts API:',e);const message=String(e?.message||'Erro desconhecido');return json(res,500,{error:`Falha no banco: ${message}`,code:e?.code||null,details:e?.details||null,hint:e?.hint||null});}
 };
