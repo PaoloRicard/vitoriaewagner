@@ -12,9 +12,13 @@ module.exports=async(req,res)=>{
    const {action,id,name,category,reservedBy}=req.body||{};
    if(action==='add') {
     if(!name?.trim()||!category?.trim())return json(res,400,{error:'Preencha presente e categoria.'});
-    const { data, error }=await supabase.from('gifts').insert({name:name.trim(),category:category.trim()}).select('id').single();
+    const cleanName=name.trim(), cleanCategory=category.trim();
+    const { data: existing, error: lookupError } = await supabase.from('gifts').select('id').ilike('name',cleanName).ilike('category',cleanCategory).limit(1);
+    if(lookupError) throw lookupError;
+    if(existing && existing.length) return json(res,409,{error:'Já existe um presente com esse nome nessa categoria.'});
+    const { data, error }=await supabase.from('gifts').insert({name:cleanName,category:cleanCategory}).select('id').single();
     if(error) throw error;
-    return json(res,200,{ok:true,id:data.id});
+    return json(res,201,{ok:true,id:data.id});
    }
    if(action==='update') {
     if(!Number.isInteger(Number(id))||!name?.trim()||!category?.trim())return json(res,400,{error:'Preencha presente e categoria.'});
@@ -31,5 +35,5 @@ module.exports=async(req,res)=>{
    return json(res,400,{error:'Ação inválida.'});
   }
   return json(res,405,{error:'Método não permitido'});
- } catch(e){console.error(e);return json(res,503,{error:'Não foi possível atualizar a lista. Confira se os presentes estão cadastrados sem duplicatas.'});}
+ } catch(e){console.error('Admin gifts API:',e);return json(res,500,{error:'Erro ao salvar no banco de dados. Confira as permissões e tente novamente.'});}
 };
